@@ -2,7 +2,7 @@ const log = document.getElementById("log");
 const form = document.getElementById("form");
 const input = document.getElementById("question");
 const send = document.getElementById("send");
-const empty = document.getElementById("empty");
+const examples = document.getElementById("examples");
 const history = [];
 
 function add(parent, tag, className, text = "") {
@@ -11,15 +11,6 @@ function add(parent, tag, className, text = "") {
   el.textContent = text; // never HTML: answers and documents are untrusted text
   parent.append(el);
   return el;
-}
-
-function addStatus(parent, text) {
-  const status = add(parent, "div", "status");
-  const ball = document.getElementById("ball").cloneNode(true);
-  ball.removeAttribute("id");
-  add(status, "span", "bouncer").append(ball);
-  const label = add(status, "span", "", text);
-  return { label, remove: () => status.remove() };
 }
 
 async function* readLines(body) {
@@ -32,7 +23,7 @@ async function* readLines(body) {
   }
 }
 
-for (const example of empty.querySelectorAll("button")) {
+for (const example of examples.querySelectorAll("button")) {
   example.onclick = () => {
     input.value = example.textContent;
     form.requestSubmit();
@@ -45,11 +36,11 @@ form.addEventListener("submit", async (e) => {
   if (!question || send.disabled) return;
   input.value = "";
   send.disabled = true;
-  empty.remove();
+  document.body.classList.remove("landing");
   add(log, "div", "turn user", question);
   const turn = add(log, "div", "turn");
   const text = add(turn, "div", "text");
-  const status = addStatus(turn, "Searching your documents…");
+  const status = add(turn, "div", "status", "Searching your documents…");
   turn.scrollIntoView({ block: "end" });
 
   let sources = [];
@@ -86,7 +77,7 @@ form.addEventListener("submit", async (e) => {
     });
     if (!response.ok) throw new Error((await response.json()).error);
     for await (const event of readLines(response.body)) {
-      if (event.type === "sources") { sources = event.sources; status.label.textContent = "Writing an answer…"; }
+      if (event.type === "sources") { sources = event.sources; status.textContent = "Writing an answer…"; }
       if (event.type === "text") {
         status.remove();
         text.append(event.text);

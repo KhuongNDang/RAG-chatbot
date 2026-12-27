@@ -24,3 +24,7 @@ The free tier has usage limits. In the EEA, Google's terms require a paid plan i
 ## Development
 
 `npm test` runs the tests, which need no key or model. `npm run typecheck` checks the types.
+
+## Photo
+
+The photo on the start page is [Pickleball on blue and green court](https://unsplash.com/photos/pickleball-on-blue-and-green-court-9AwSPN41C8U) by [Laura Tang](https://unsplash.com/@lauratang), cropped, used under the [Unsplash License](https://unsplash.com/license).

@@ -7,46 +7,26 @@
 <link rel="stylesheet" href="style.css">
 <script type="module" src="chat.js"></script>
 </head>
-<body>
+<body class="landing">
+<picture>
+  <source media="(max-aspect-ratio: 1/1)" srcset="court-tall.jpg">
+  <img class="photo" src="court-wide.jpg" alt="">
+</picture>
 <header>
-  <!-- A court seen from above: service boxes, kitchen, net, kitchen, service boxes -->
-  <div class="court">
-    <div class="service">
-      <h1>Pickleball chatbot</h1>
-      <p>Answers from your documents</p>
-    </div>
-    <div class="kitchen near"></div>
-    <div class="kitchen far"></div>
-    <div class="service far-service"></div>
-    <svg id="ball" class="ball" viewBox="0 0 40 40" aria-hidden="true">
-      <circle class="skin" cx="20" cy="20" r="19"/>
-      <path class="shade" d="M35 8.5A19 19 0 1 1 6 32.8A21 21 0 0 0 35 8.5Z"/>
-      <g class="holes">
-        <circle cx="20" cy="19" r="3"/>
-        <circle cx="20" cy="8.5" r="2.5"/><circle cx="29.5" cy="13.5" r="2.5"/>
-        <circle cx="29.5" cy="24.5" r="2.5"/><circle cx="20" cy="30" r="2.5"/>
-        <circle cx="10.5" cy="24.5" r="2.5"/><circle cx="10.5" cy="13.5" r="2.5"/>
-      </g>
-    </svg>
-  </div>
+  <h1>Pickleball</h1>
+  <p>Know the rules. Just ask.</p>
 </header>
-<main id="log">
-  <section id="empty" class="empty">
-    <h2>Your serve</h2>
-    <p>Ask a question in Danish or English. Select a yellow number in the answer to see the passage behind it.</p>
-    <div class="examples">
-      <button type="button" lang="da">Hvor høj er nettet?</button>
-      <button type="button" lang="da">Må man flugte bolden i køkkenet?</button>
-      <button type="button" lang="da">Hvor mange point spiller man til?</button>
-      <button type="button">How long do I have to serve?</button>
-    </div>
-  </section>
-</main>
+<main id="log"></main>
+<div id="examples" class="examples">
+  <button type="button" lang="da">Hvor høj er nettet?</button>
+  <button type="button" lang="da">Må man flugte bolden i køkkenet?</button>
+  <button type="button">How long do I have to serve?</button>
+</div>
 <form id="form">
-  <div class="composer">
-    <input id="question" aria-label="Your question" placeholder="Ask about pickleball" maxlength="4000" autocomplete="off" required autofocus>
-    <button id="send">Send</button>
-  </div>
+  <input id="question" aria-label="Your question" placeholder="Ask in Danish or English" maxlength="4000" autocomplete="off" required autofocus>
+  <button id="send" aria-label="Send">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>
+  </button>
 </form>
 </body>
 </html>
