@@ -1,4 +1,3 @@
-import type { GoogleGenAI } from "@google/genai";
 import { chunkTitle } from "./chunk.ts";
 import type { Language } from "./language.ts";
 import type { SearchHit } from "./search-index.ts";
@@ -13,7 +12,19 @@ export type AnswerEvent =
   | { type: "citation"; source: number }
   | { type: "notice"; text: string };
 
-const SYSTEM = `You answer questions about pickleball from the user's own documents.
+/** The AI service that writes the answers. */
+export interface AnswerService {
+  streamAnswer(prompt: string, sourceCount: number, signal?: AbortSignal): AsyncGenerator<AnswerEvent>;
+  /** Translates a question into the language of the documents, or returns it unchanged if that fails. */
+  translate(query: string, language: Language, signal?: AbortSignal): Promise<string>;
+  /** What to tell the person asking when something goes wrong. */
+  describeError(error: unknown): string;
+}
+
+export const translationInstruction = (language: Language) =>
+  `Translate the user's text about pickleball into ${language}, using the terms a rulebook would use. Do not answer it. Reply with the translation only.`;
+
+export const SYSTEM = `You answer questions about pickleball from the user's own documents.
 Each question comes with numbered passages found by a search. Base your answer only on those passages.
 After each statement, cite the passages it comes from by number in square brackets, like [1] or [2][3].
 If the passages do not contain the answer, say so plainly instead of answering from general knowledge.
@@ -76,79 +87,4 @@ export function createCitationParser(sourceCount: number) {
     if (last < ready.length) events.push({ type: "text", text: ready.slice(last) });
     return events;
   };
-}
-
-const FIRST_TEXT_TIMEOUT_MS = 20_000;
-const BUSY_STATUSES = [408, 429, 500, 502, 503, 504];
-
-/** Google could not start an answer. Another model may still be able to. */
-export class BusyError extends Error {}
-
-/** Asks each model in turn until one starts answering. */
-export async function* streamAnswer(
-  client: GoogleGenAI,
-  models: string[],
-  prompt: string,
-  sourceCount: number,
-  signal?: AbortSignal,
-): AsyncGenerator<AnswerEvent> {
-  for (const [i, model] of models.entries()) {
-    let started = false;
-    try {
-      for await (const event of streamFromModel(client, model, prompt, sourceCount, signal)) {
-        started = true;
-        yield event;
-      }
-      return;
-    } catch (error) {
-      const busy = error instanceof BusyError || BUSY_STATUSES.includes((error as { status?: number }).status ?? 0);
-      if (!busy || started || signal?.aborted || i === models.length - 1) throw error;
-      console.warn(`${model} is not available right now, trying ${models[i + 1]}.`);
-    }
-  }
-}
-
-async function* streamFromModel(
-  client: GoogleGenAI,
-  model: string,
-  prompt: string,
-  sourceCount: number,
-  signal?: AbortSignal,
-): AsyncGenerator<AnswerEvent> {
-  const tooSlow = new AbortController();
-  const timer = setTimeout(() => tooSlow.abort(), FIRST_TEXT_TIMEOUT_MS);
-  const parse = createCitationParser(sourceCount);
-  let status: string | undefined;
-  try {
-    const stream = await client.interactions.create(
-      {
-        model,
-        input: prompt,
-        system_instruction: SYSTEM,
-        generation_config: { thinking_level: "low" },
-        store: false,
-        stream: true,
-      },
-      { signal: signal ? AbortSignal.any([signal, tooSlow.signal]) : tooSlow.signal, maxRetries: 0 },
-    );
-    for await (const event of stream) {
-      if (event.event_type === "step.delta" && event.delta.type === "text") {
-        clearTimeout(timer);
-        yield* parse(event.delta.text);
-      } else if (event.event_type === "interaction.completed") {
-        status = event.interaction.status;
-      } else if (event.event_type === "error") {
-        const { code, message } = event.error ?? {};
-        throw code === "service_unavailable" ? new BusyError(message) : new Error(`Gemini error ${code}: ${message}`);
-      }
-    }
-  } catch (error) {
-    if (tooSlow.signal.aborted && !signal?.aborted) throw new BusyError(`${model} took too long to answer`);
-    throw error;
-  } finally {
-    clearTimeout(timer);
-  }
-  yield* parse("", true);
-  if (status === "incomplete") yield { type: "notice", text: "Svaret blev afbrudt, før det var færdigt." };
-  else if (status !== "completed") yield { type: "notice", text: "Gemini skrev ikke svaret færdigt." };
 }

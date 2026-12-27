@@ -7,15 +7,18 @@
     "node": ">=24"
   },
   "scripts": {
+    "fetch-documents": "node src/fetch-documents.ts",
     "ingest": "node --env-file-if-exists=.env src/ingest.ts",
     "start": "node --env-file-if-exists=.env src/server.ts",
     "typecheck": "tsc",
     "test": "node --test \"test/*.test.ts\""
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@google/genai": "^3.12.0",
     "@huggingface/transformers": "^4.3.2",
     "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
     "unpdf": "^3.1.0"
   },
   "devDependencies": {

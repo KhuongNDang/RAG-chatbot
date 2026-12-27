@@ -67,6 +67,8 @@ summary::after {
 [open] > summary::after { transform: rotate(225deg); }
 summary:hover, [open] > summary { color: var(--ink); }
 details p { white-space: pre-wrap; margin: 0; padding: .2rem .2rem 1.1rem; }
+.original { display: inline-block; margin: -.4rem .2rem 1.1rem; color: var(--muted); }
+.original:hover, footer a:hover { color: #fff; }
 
 /* Waiting: a ball-yellow dot */
 .status { display: flex; align-items: center; gap: .75rem; color: var(--muted); }
@@ -79,11 +81,13 @@ details p { white-space: pre-wrap; margin: 0; padding: .2rem .2rem 1.1rem; }
 .examples button:hover { background: rgb(20 28 40 / .92); }
 
 /* Question box */
-form { position: relative; width: var(--column); margin: .75rem auto 1.5rem; }
+form { position: relative; width: var(--column); margin: .75rem auto .9rem; }
 input { width: 100%; height: 3.25rem; padding: 0 3.6rem 0 1.4rem; background: var(--fill); border: 1px solid transparent; border-radius: 2rem; transition: border-color .2s; }
 input::placeholder { color: var(--muted); opacity: 1; }
 input:focus-visible { outline: 0; border-color: rgb(255 255 255 / .6); }
-.landing form { margin-bottom: clamp(1.25rem, 4vh, 3rem); }
+footer { width: var(--column); margin: 0 auto 1rem; text-align: center; text-wrap: balance; font-size: .75rem; line-height: 1.45; color: var(--muted); }
+footer a { color: inherit; }
+.landing footer { color: #fff; text-shadow: 0 0 .5rem rgb(0 0 0 / .8), 0 1px 2px rgb(0 0 0 / .6); }
 .landing input { color: #1d1d1f; background: #fff; }
 .landing input::placeholder { color: #6e6e73; }
 .landing #send { background: #1d1d1f; color: #fff; }

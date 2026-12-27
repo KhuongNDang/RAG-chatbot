@@ -12,8 +12,12 @@ const BATCH_SIZE = 16;
  */
 export async function createLocalEmbedder(): Promise<Embedder> {
   env.cacheDir = config.modelCacheDir;
-  const extract = await pipeline("feature-extraction", config.embeddingModel, { dtype: "q8" });
-  return async (texts, kind) => {
+  const extract = await pipeline("feature-extraction", config.embeddingModel, {
+    dtype: "q8",
+    // A small server has little memory: use one thread, and hand memory back after each question.
+    session_options: config.isPublic ? { intraOpNumThreads: 1, enableCpuMemArena: false } : undefined,
+  });
+  const embed: Embedder = async (texts, kind) => {
     const vectors: number[][] = [];
     for (let i = 0; i < texts.length; i += BATCH_SIZE) {
       // E5 models are trained with these prefixes and search worse without them.
@@ -22,5 +26,12 @@ export async function createLocalEmbedder(): Promise<Embedder> {
       vectors.push(...(output.tolist() as number[][]));
     }
     return vectors;
+  };
+  // One at a time, so that many visitors at once don't need many times the memory.
+  let last: Promise<unknown> = Promise.resolve();
+  return (texts, kind) => {
+    const result = last.then(() => embed(texts, kind));
+    last = result.catch(() => {});
+    return result;
   };
 }

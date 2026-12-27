@@ -1,22 +1,34 @@
-import type { GoogleGenAI } from "@google/genai";
 import express from "express";
 import { fileURLToPath } from "node:url";
-import { addOfficialTerms, BusyError, buildPrompt, searchQuery, streamAnswer, type Turn } from "./answer.ts";
+import { addOfficialTerms, buildPrompt, searchQuery, type AnswerService, type Turn } from "./answer.ts";
 import { chunkTitle } from "./chunk.ts";
 import type { Embedder } from "./embed.ts";
-import { detectLanguage, translateForSearch } from "./language.ts";
+import { detectLanguage } from "./language.ts";
+import { questionLimits, type Limits } from "./limits.ts";
 import { search, type SearchIndex } from "./search-index.ts";
+import { sourceLink, type OnlineSource } from "./sources.ts";
 
 export interface AppOptions {
-  client: GoogleGenAI;
-  models: string[];
+  service: AnswerService;
   index: SearchIndex;
   embed: Embedder;
   topK: number;
+  /** Where visitors can read the documents themselves. */
+  sources?: OnlineSource[];
+  /** Set when the app is open to others. */
+  limits?: Limits;
 }
 
-const MAX_QUESTION = 4000;
+const MAX_QUESTION = 1000;
 const MAX_HISTORY = 20;
+const MAX_HISTORY_CHARS = 12_000;
+
+/** The latest turns that fit. Every question resends them, so they decide what a long conversation costs. */
+function recentHistory(history: Turn[]): Turn[] {
+  let room = MAX_HISTORY_CHARS;
+  const start = history.findLastIndex((turn) => (room -= turn.text.length) < 0) + 1;
+  return history.slice(start).slice(-MAX_HISTORY);
+}
 
 function parseBody(body: unknown): { question: string; history: Turn[] } | null {
   const { question, history = [] } = (body ?? {}) as { question?: unknown; history?: unknown };
@@ -26,29 +38,17 @@ function parseBody(body: unknown): { question: string; history: Turn[] } | null 
     (t) => t && (t.role === "user" || t.role === "assistant") && typeof t.text === "string" && t.text.trim(),
   );
   if (!valid) return null;
-  return { question: question.trim(), history: (history as Turn[]).slice(-MAX_HISTORY) };
+  return { question: question.trim(), history: recentHistory(history as Turn[]) };
 }
 
-function describeError(error: unknown): string {
-  const { status, message = "" } = (error ?? {}) as { status?: number; message?: string };
-  // Google answers an unknown key with 400, and a brand-new key with 401 for up to a minute.
-  if (status === 401 || status === 403 || (status === 400 && /api.?key/i.test(message))) {
-    return "Gemini afviste API-nøglen. Tjek GEMINI_API_KEY i .env. En ny nøgle kan være et minut om at virke.";
-  }
-  if (error instanceof BusyError || status === 503) return "Googles gratis Gemini-modeller har for travlt lige nu. Prøv igen om et minut.";
-  if (status === 429) return "Den gratis Gemini-grænse er brugt op for nu. Vent et minut, eller til i morgen, hvis det bliver ved.";
-  if (status) return `Gemini gav en fejl (${status}). Se detaljerne i terminalen.`;
-  return "Noget gik galt. Tjek din internetforbindelse, og se detaljerne i terminalen.";
-}
-
-export function createApp({ client, models, index, embed, topK }: AppOptions) {
+export function createApp({ service, index, embed, topK, sources = [], limits }: AppOptions) {
   const app = express();
   const documentLanguage = detectLanguage(index.entries.map((e) => e.chunk.text).join("\n"));
   app.use(express.json({ limit: "500kb" }));
   app.use(express.static(fileURLToPath(new URL("../public", import.meta.url))));
 
   // Replies with one JSON object per line, so the page can show the answer as it is written.
-  app.post("/api/chat", async (req, res) => {
+  app.post("/api/chat", ...(limits ? questionLimits(limits) : []), async (req, res) => {
     const input = parseBody(req.body);
     if (!input) {
       res.status(400).json({ error: "Spørgsmålet er ugyldigt." });
@@ -61,19 +61,18 @@ export function createApp({ client, models, index, embed, topK }: AppOptions) {
     try {
       const conversation = searchQuery(input.history, input.question);
       const language = detectLanguage(input.question) ?? detectLanguage(conversation);
-      // The backup model translates first, to save the main one's daily limit for answers.
       const query =
         language && documentLanguage && language !== documentLanguage
-          ? await translateForSearch(client, models.toReversed(), conversation, documentLanguage, abort.signal)
+          ? await service.translate(conversation, documentLanguage, abort.signal)
           : conversation;
       const hits = await search(index, addOfficialTerms(query), embed, topK);
-      send({ type: "sources", sources: hits.map((h) => ({ title: chunkTitle(h.chunk), text: h.chunk.text })) });
+      send({ type: "sources", sources: hits.map((h) => ({ title: chunkTitle(h.chunk), text: h.chunk.text, url: sourceLink(sources, h.chunk) })) });
       const prompt = buildPrompt(input.history, input.question, hits, language);
-      for await (const event of streamAnswer(client, models, prompt, hits.length, abort.signal)) send(event);
+      for await (const event of service.streamAnswer(prompt, hits.length, abort.signal)) send(event);
     } catch (error) {
       if (!abort.signal.aborted) {
         console.error(error);
-        send({ type: "error", text: describeError(error) });
+        send({ type: "error", text: service.describeError(error) });
       }
     }
     res.end();

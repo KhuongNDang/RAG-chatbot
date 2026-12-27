@@ -1,5 +1,3 @@
-import type { GoogleGenAI } from "@google/genai";
-
 export type Language = "Danish" | "English";
 
 const COMMON_WORDS: Record<Language, Set<string>> = {
@@ -19,40 +17,4 @@ export function detectLanguage(text: string): Language | undefined {
   const english = count("English");
   if (danish === english) return undefined;
   return danish > english ? "Danish" : "English";
-}
-
-const TIMEOUT_MS = 4_000;
-
-/**
- * Search works best when the question is in the language of the documents.
- * Tries each model in turn. If none can translate, the original question is still worth searching with.
- */
-export async function translateForSearch(
-  client: GoogleGenAI,
-  models: string[],
-  query: string,
-  language: Language,
-  signal?: AbortSignal,
-): Promise<string> {
-  for (const model of models) {
-    const timeout = AbortSignal.timeout(TIMEOUT_MS);
-    try {
-      const result = await client.interactions.create(
-        {
-          model,
-          input: query,
-          system_instruction: `Translate the user's text about pickleball into ${language}, using the terms a rulebook would use. Do not answer it. Reply with the translation only.`,
-          generation_config: { thinking_level: "minimal" },
-          store: false,
-        },
-        { signal: signal ? AbortSignal.any([signal, timeout]) : timeout, maxRetries: 0 },
-      );
-      const translation = result.output_text?.trim();
-      if (translation) return translation;
-    } catch (error) {
-      if (signal?.aborted) throw error;
-      console.warn(`${model} could not translate the question.`);
-    }
-  }
-  return query;
 }
