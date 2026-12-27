@@ -1,5 +1,6 @@
 import type { GoogleGenAI } from "@google/genai";
 import { chunkTitle } from "./chunk.ts";
+import type { Language } from "./language.ts";
 import type { SearchHit } from "./search-index.ts";
 
 export interface Turn {
@@ -23,12 +24,15 @@ Always reply in the language of the question, even when the passages are in anot
 /** Follow-ups like "and how long is it?" need the previous question to find the right passages. */
 export function searchQuery(history: Turn[], question: string): string {
   const previous = history.findLast((t) => t.role === "user");
-  const query = previous ? `${previous.text}\n${question}` : question;
-  // Players say "the kitchen", but rulebooks write "non-volley zone".
+  return previous ? `${previous.text}\n${question}` : question;
+}
+
+/** Players say "the kitchen", but rulebooks write "non-volley zone". */
+export function addOfficialTerms(query: string): string {
   return /køkken|kitchen/i.test(query) ? `${query} (non-volley zone)` : query;
 }
 
-export function buildPrompt(history: Turn[], question: string, hits: SearchHit[]): string {
+export function buildPrompt(history: Turn[], question: string, hits: SearchHit[], language?: Language): string {
   const passages = hits
     .map(({ chunk }, i) => `[${i + 1}] ${chunkTitle(chunk)}\n${chunk.text}`)
     .join("\n\n");
@@ -38,7 +42,7 @@ export function buildPrompt(history: Turn[], question: string, hits: SearchHit[]
     conversation && `Conversation so far:\n\n${conversation}`,
     `Question: ${question}`,
     // Repeated last because small models otherwise drift into the language of the passages.
-    "Reply in the language of the question above. Cite only passage numbers from 1 to " + hits.length + ", never the rulebook's own rule numbers.",
+    `Reply in ${language ?? "the language of the question above"}. Cite only passage numbers from 1 to ${hits.length}, never the rulebook's own rule numbers.`,
   ]
     .filter(Boolean)
     .join("\n\n---\n\n");

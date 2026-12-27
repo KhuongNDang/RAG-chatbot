@@ -3,7 +3,7 @@
 A small chatbot in TypeScript that answers questions about pickleball from your own documents and shows the passages behind each answer.
 
 1. **Ingest** (`npm run ingest`): reads the PDF, Markdown and text files in `documents/`, splits them into passages, and turns each into an embedding with a small multilingual model that runs on your computer.
-2. **Ask** (`npm start`): finds the passages closest to your question and sends them to Google Gemini, which answers with citations.
+2. **Ask** (`npm start`): finds the passages closest to your question and sends them to Google Gemini, which answers with citations. You can ask in Danish or English: if your question and the documents are in different languages, Gemini translates the question for the search first.
 
 ## Setup
 

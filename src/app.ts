@@ -1,9 +1,10 @@
 import type { GoogleGenAI } from "@google/genai";
 import express from "express";
 import { fileURLToPath } from "node:url";
-import { BusyError, buildPrompt, searchQuery, streamAnswer, type Turn } from "./answer.ts";
+import { addOfficialTerms, BusyError, buildPrompt, searchQuery, streamAnswer, type Turn } from "./answer.ts";
 import { chunkTitle } from "./chunk.ts";
 import type { Embedder } from "./embed.ts";
+import { detectLanguage, translateForSearch } from "./language.ts";
 import { search, type SearchIndex } from "./search-index.ts";
 
 export interface AppOptions {
@@ -42,6 +43,7 @@ function describeError(error: unknown): string {
 
 export function createApp({ client, models, index, embed, topK }: AppOptions) {
   const app = express();
+  const documentLanguage = detectLanguage(index.entries.map((e) => e.chunk.text).join("\n"));
   app.use(express.json({ limit: "500kb" }));
   app.use(express.static(fileURLToPath(new URL("../public", import.meta.url))));
 
@@ -57,9 +59,16 @@ export function createApp({ client, models, index, embed, topK }: AppOptions) {
     res.type("application/x-ndjson");
     const send = (event: object) => res.write(JSON.stringify(event) + "\n");
     try {
-      const hits = await search(index, searchQuery(input.history, input.question), embed, topK);
+      const conversation = searchQuery(input.history, input.question);
+      const language = detectLanguage(input.question) ?? detectLanguage(conversation);
+      // The backup model translates first, to save the main one's daily limit for answers.
+      const query =
+        language && documentLanguage && language !== documentLanguage
+          ? await translateForSearch(client, models.toReversed(), conversation, documentLanguage, abort.signal)
+          : conversation;
+      const hits = await search(index, addOfficialTerms(query), embed, topK);
       send({ type: "sources", sources: hits.map((h) => ({ title: chunkTitle(h.chunk), text: h.chunk.text })) });
-      const prompt = buildPrompt(input.history, input.question, hits);
+      const prompt = buildPrompt(input.history, input.question, hits, language);
       for await (const event of streamAnswer(client, models, prompt, hits.length, abort.signal)) send(event);
     } catch (error) {
       if (!abort.signal.aborted) {
