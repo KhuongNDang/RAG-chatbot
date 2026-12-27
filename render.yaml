@@ -1,0 +1,17 @@
+# Settings for running the chatbot on Render (https://render.com/docs/blueprint-spec)
+services:
+  - type: web
+    name: pickleball-chatbot
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /
+    envVars:
+      # Asked for when the service is created. Never write the key here: this repository is public.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      # Render's network adds the visitor's address in this header.
+      - key: VISITOR_IP_HEADER
+        value: cf-connecting-ip
+      - key: QUESTIONS_PER_DAY
+        value: "200"

@@ -40,7 +40,7 @@ form.addEventListener("submit", async (e) => {
   add(log, "div", "turn user", question);
   const turn = add(log, "div", "turn");
   const text = add(turn, "div", "text");
-  const status = add(turn, "div", "status", "Søger i dine dokumenter…");
+  const status = add(turn, "div", "status", "Søger i reglerne…");
   turn.scrollIntoView({ block: "end" });
 
   let sources = [];
@@ -58,6 +58,12 @@ form.addEventListener("submit", async (e) => {
       add(summary, "span", "chip", number);
       add(summary, "span", "", sources[index].title);
       add(box, "p", "", sources[index].text);
+      if (sources[index].url) {
+        const link = add(box, "a", "original", "Læs i det originale dokument");
+        link.href = sources[index].url;
+        link.target = "_blank";
+        link.rel = "noopener";
+      }
       shown.set(index, { number, box });
     }
     if (lastCited === index) return;
@@ -91,7 +97,7 @@ form.addEventListener("submit", async (e) => {
     }
   } catch (error) {
     failed = true;
-    add(turn, "div", "problem", error instanceof TypeError ? "Der er ingen forbindelse til chatbotten. Tjek, at den stadig kører." : error.message);
+    add(turn, "div", "problem", error instanceof TypeError ? "Der er ingen forbindelse til chatbotten. Prøv igen om lidt." : error.message);
   }
   status.remove();
   if (!failed && answer.trim()) history.push({ role: "user", text: question }, { role: "assistant", text: answer });
