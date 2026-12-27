@@ -1,0 +1,13 @@
+node_modules/
+.env
+.data/
+.cache/
+
+# Your own source documents stay local: this repository is public
+/documents/*
+!/documents/.gitkeep
+
+# Saved course page
+/*.htm
+/*.html
+/*_files/
