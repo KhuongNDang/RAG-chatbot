@@ -1,32 +1,31 @@
 :root {
-  color-scheme: light dark;
-  --page: light-dark(#fff, #000);
-  --ink: light-dark(#1d1d1f, #f5f5f7);
-  --muted: light-dark(#6e6e73, #98989d);
-  --fill: light-dark(#f5f5f7, #1d1d1f);
-  --fill-hover: light-dark(#e8e8ed, #2c2c2e);
-  --line: light-dark(#d2d2d7, #38383a);
-  --accent: light-dark(#0066cc, #2997ff);
+  color-scheme: dark;
+  --page: #1c2a30; /* only seen until the photo has loaded */
+  --ink: #fff;
+  --muted: rgb(255 255 255 / .82);
+  --fill: rgb(0 0 0 / .38);
+  --line: rgb(255 255 255 / .28);
   --ball: #d3ea2b;
-  --problem: light-dark(#b3261e, #ff8a80);
+  --problem: #ffc9c2;
   --column: min(44rem, 100% - 2.5rem);
 }
 * { box-sizing: border-box; }
 body {
-  margin: 0; height: 100dvh; display: flex; flex-direction: column;
+  margin: 0; overflow: hidden; height: 100dvh; display: flex; flex-direction: column;
   font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   background: var(--page); color: var(--ink); -webkit-font-smoothing: antialiased;
 }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 
-/* Start: the photo fills the window, then fades away with the first question */
+/* The photo fills the window. With the first question it goes dark and very blurry, so the text stands out. */
 .photo {
   position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 0 62%;
-  opacity: 0; visibility: hidden; transition: opacity .7s, visibility .7s;
+  filter: blur(80px) saturate(1.6) brightness(.48); transform: scale(1.35); /* scaled so the blurred edges stay outside the window */
+  transition: filter .8s ease-out, transform .8s ease-out;
 }
-.landing .photo { opacity: 1; visibility: visible; }
+.landing .photo { filter: blur(0) saturate(1) brightness(1); transform: none; }
 
 header { text-align: center; padding: 1rem; }
 h1, header p { margin: 0; }
@@ -54,7 +53,7 @@ main > * { width: var(--column); margin-inline: auto; }
   background: var(--fill); color: var(--muted); border-radius: 1em;
 }
 .cite { margin-inline: .25em .1em; vertical-align: .15em; transition: background .2s, color .2s; }
-.cite:hover { background: var(--accent); color: var(--page); }
+.cite:hover { background: #fff; color: #1d1d1f; }
 
 details { border-top: 1px solid var(--line); font-size: .88rem; }
 details:last-child { border-bottom: 1px solid var(--line); }
@@ -71,7 +70,7 @@ details p { white-space: pre-wrap; margin: 0; padding: .2rem .2rem 1.1rem; }
 
 /* Waiting: a ball-yellow dot */
 .status { display: flex; align-items: center; gap: .75rem; color: var(--muted); }
-.status::before { content: ""; width: .7rem; height: .7rem; border-radius: 50%; background: var(--ball); box-shadow: 0 0 0 1px light-dark(#98aa12, transparent); animation: pulse .9s ease-in-out infinite alternate; }
+.status::before { content: ""; width: .7rem; height: .7rem; border-radius: 50%; background: var(--ball); animation: pulse .9s ease-in-out infinite alternate; }
 @keyframes pulse { to { transform: scale(.6); opacity: .5; } }
 
 .examples { display: none; }
@@ -83,11 +82,12 @@ details p { white-space: pre-wrap; margin: 0; padding: .2rem .2rem 1.1rem; }
 form { position: relative; width: var(--column); margin: .75rem auto 1.5rem; }
 input { width: 100%; height: 3.25rem; padding: 0 3.6rem 0 1.4rem; background: var(--fill); border: 1px solid transparent; border-radius: 2rem; transition: border-color .2s; }
 input::placeholder { color: var(--muted); opacity: 1; }
-input:focus-visible { outline: 0; border-color: var(--accent); }
+input:focus-visible { outline: 0; border-color: rgb(255 255 255 / .6); }
 .landing form { margin-bottom: clamp(1.25rem, 4vh, 3rem); }
-.landing input { background: light-dark(#fff, #1d1d1f); }
-.landing :focus-visible { outline-color: #fff; }
-#send { position: absolute; right: .5rem; top: .5rem; width: 2.25rem; height: 2.25rem; padding: 0; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--page); transition: opacity .2s; }
+.landing input { color: #1d1d1f; background: #fff; }
+.landing input::placeholder { color: #6e6e73; }
+.landing #send { background: #1d1d1f; color: #fff; }
+#send { position: absolute; right: .5rem; top: .5rem; width: 2.25rem; height: 2.25rem; padding: 0; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #1d1d1f; transition: opacity .2s; }
 #send svg { width: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 #send:hover { opacity: .8; }
 #send:disabled { opacity: .3; cursor: default; }
