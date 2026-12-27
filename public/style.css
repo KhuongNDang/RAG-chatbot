@@ -1,0 +1,101 @@
+:root {
+  color-scheme: dark;
+  --page: #1c2a30; /* only seen until the photo has loaded */
+  --ink: #fff;
+  --muted: rgb(255 255 255 / .82);
+  --fill: rgb(0 0 0 / .38);
+  --line: rgb(255 255 255 / .28);
+  --ball: #d3ea2b;
+  --problem: #ffc9c2;
+  --column: min(44rem, 100% - 2.5rem);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; overflow: hidden; height: 100dvh; display: flex; flex-direction: column;
+  font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  background: var(--page); color: var(--ink); -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; }
+:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+/* The photo fills the window. With the first question it goes dark and very blurry, so the text stands out. */
+.photo {
+  position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 0 62%;
+  filter: blur(80px) saturate(1.6) brightness(.48); transform: scale(1.35); /* scaled so the blurred edges stay outside the window */
+  transition: filter .8s ease-out, transform .8s ease-out;
+}
+.landing .photo { filter: blur(0) saturate(1) brightness(1); transform: none; }
+
+header { text-align: center; padding: 1rem; }
+h1, header p { margin: 0; }
+h1 { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-size: 1.0625rem; font-weight: 600; letter-spacing: -.01em; }
+header p { display: none; }
+.landing header { color: #fff; padding-top: clamp(2rem, 6.5vh, 5rem); }
+.landing h1 { font-size: clamp(3rem, 7vw, 5rem); line-height: 1.05; letter-spacing: -.035em; }
+.landing header p { display: block; margin-top: .6rem; font-size: clamp(1.1rem, 2vw, 1.4rem); }
+
+/* Conversation */
+main { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-gutter: stable both-edges; padding-block: 1.5rem .5rem; }
+.landing main { visibility: hidden; }
+main > * { width: var(--column); margin-inline: auto; }
+.turn { scroll-margin-bottom: 1rem; margin-bottom: 2.75rem; overflow-wrap: anywhere; animation: appear .4s ease-out; }
+@keyframes appear { from { opacity: 0; transform: translateY(.5rem); } }
+.user {
+  width: fit-content; max-width: min(80%, 32rem); margin: 0 max(1.25rem, (100% - 44rem) / 2) 1.5rem auto;
+  padding: .6rem 1.1rem; white-space: pre-wrap; background: var(--fill); border-radius: 1.4rem;
+}
+.text { white-space: pre-wrap; }
+.problem { margin-top: .5rem; color: var(--problem); }
+
+.chip {
+  display: inline-block; min-width: 1.65em; padding: 0 .4em; text-align: center; font-size: .72rem; font-weight: 600; line-height: 1.65;
+  background: var(--fill); color: var(--muted); border-radius: 1em;
+}
+.cite { margin-inline: .25em .1em; vertical-align: .15em; transition: background .2s, color .2s; }
+.cite:hover { background: #fff; color: #1d1d1f; }
+
+details { border-top: 1px solid var(--line); font-size: .88rem; }
+details:last-child { border-bottom: 1px solid var(--line); }
+.text + details { margin-top: 1.25rem; }
+summary { display: flex; align-items: baseline; gap: .7rem; padding: .65rem .2rem; color: var(--muted); cursor: pointer; list-style: none; transition: color .2s; }
+summary::-webkit-details-marker { display: none; }
+summary::after {
+  content: ""; flex: none; align-self: center; width: .45em; height: .45em; margin: 0 .2rem .2em auto;
+  border: solid; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform .2s;
+}
+[open] > summary::after { transform: rotate(225deg); }
+summary:hover, [open] > summary { color: var(--ink); }
+details p { white-space: pre-wrap; margin: 0; padding: .2rem .2rem 1.1rem; }
+
+/* Waiting: a ball-yellow dot */
+.status { display: flex; align-items: center; gap: .75rem; color: var(--muted); }
+.status::before { content: ""; width: .7rem; height: .7rem; border-radius: 50%; background: var(--ball); animation: pulse .9s ease-in-out infinite alternate; }
+@keyframes pulse { to { transform: scale(.6); opacity: .5; } }
+
+.examples { display: none; }
+.landing .examples { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; width: var(--column); margin: 0 auto .4rem; }
+.examples button { padding: .5rem 1.1rem; font-size: .92rem; color: #fff; background: rgb(20 28 40 / .72); backdrop-filter: blur(16px); border-radius: 2rem; transition: background .2s; }
+.examples button:hover { background: rgb(20 28 40 / .92); }
+
+/* Question box */
+form { position: relative; width: var(--column); margin: .75rem auto 1.5rem; }
+input { width: 100%; height: 3.25rem; padding: 0 3.6rem 0 1.4rem; background: var(--fill); border: 1px solid transparent; border-radius: 2rem; transition: border-color .2s; }
+input::placeholder { color: var(--muted); opacity: 1; }
+input:focus-visible { outline: 0; border-color: rgb(255 255 255 / .6); }
+.landing form { margin-bottom: clamp(1.25rem, 4vh, 3rem); }
+.landing input { color: #1d1d1f; background: #fff; }
+.landing input::placeholder { color: #6e6e73; }
+.landing #send { background: #1d1d1f; color: #fff; }
+#send { position: absolute; right: .5rem; top: .5rem; width: 2.25rem; height: 2.25rem; padding: 0; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #1d1d1f; transition: opacity .2s; }
+#send svg { width: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#send:hover { opacity: .8; }
+#send:disabled { opacity: .3; cursor: default; }
+
+/* Very wide windows crop the photo, so keep the title clear of the white line */
+@media (min-aspect-ratio: 9/5) {
+  .landing header { padding-top: 3vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; }
+}

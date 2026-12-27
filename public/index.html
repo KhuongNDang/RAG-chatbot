@@ -4,126 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pickleball chatbot</title>
-<style>
-  :root { color-scheme: light dark; --line: light-dark(#d5d9e0, #3a404b); --soft: light-dark(#f1f3f7, #232831); --accent: light-dark(#1d4ed8, #8ab4ff); }
-  * { box-sizing: border-box; }
-  body { margin: 0; height: 100dvh; display: flex; flex-direction: column; font: 16px/1.55 system-ui, sans-serif; background: light-dark(#fff, #171a20); color: light-dark(#1b1f27, #e7eaf0); }
-  main { flex: 1; overflow-y: auto; }
-  main > *, form { width: min(46rem, 100% - 2rem); margin-inline: auto; }
-  h1 { font-size: 1.15rem; margin-block: 1.25rem .25rem; }
-  .hint { margin-block: 0 1.5rem; opacity: .7; }
-  .turn { margin-bottom: 1.25rem; overflow-wrap: anywhere; }
-  .user { background: var(--soft); border-radius: .6rem; padding: .6rem .9rem; white-space: pre-wrap; }
-  .text { white-space: pre-wrap; }
-  .problem { color: light-dark(#b42318, #ff9c8f); }
-  .cite { font: inherit; font-size: .75em; padding: 0 .35em; margin-left: .15em; border: 1px solid var(--line); border-radius: .3em; background: none; color: var(--accent); cursor: pointer; }
-  details { margin-top: .5rem; border-left: 3px solid var(--line); padding-left: .75rem; font-size: .9rem; }
-  summary { cursor: pointer; }
-  details p { white-space: pre-wrap; margin: .4rem 0; }
-  form { display: flex; gap: .5rem; padding-block: .9rem; }
-  input { flex: 1; min-width: 0; font: inherit; padding: .6rem .8rem; border: 1px solid var(--line); border-radius: .5rem; background: transparent; color: inherit; }
-  form button { font: inherit; padding: .6rem 1.1rem; border: 0; border-radius: .5rem; background: #1d4ed8; color: #fff; cursor: pointer; }
-  form button:disabled { opacity: .5; cursor: default; }
-</style>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="chat.js"></script>
 </head>
-<body>
-<main id="log">
-  <h1>Pickleball chatbot</h1>
-  <p class="hint">Answers come from the files in your documents folder. Select a number to see the passage behind it.</p>
-</main>
+<body class="landing">
+<picture>
+  <source media="(max-aspect-ratio: 1/1)" srcset="court-tall.jpg">
+  <img class="photo" src="court-wide.jpg" alt="">
+</picture>
+<header>
+  <h1>Pickleball</h1>
+  <p>Know the rules. Just ask.</p>
+</header>
+<main id="log"></main>
+<div id="examples" class="examples">
+  <button type="button" lang="da">Hvor høj er nettet?</button>
+  <button type="button" lang="da">Må man flugte bolden i køkkenet?</button>
+  <button type="button">How long do I have to serve?</button>
+</div>
 <form id="form">
-  <input id="question" aria-label="Your question" placeholder="Ask about pickleball" maxlength="4000" autocomplete="off" required autofocus>
-  <button id="send">Send</button>
+  <input id="question" aria-label="Your question" placeholder="Ask in Danish or English" maxlength="4000" autocomplete="off" required autofocus>
+  <button id="send" aria-label="Send">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>
+  </button>
 </form>
-<script type="module">
-const log = document.getElementById("log");
-const form = document.getElementById("form");
-const input = document.getElementById("question");
-const send = document.getElementById("send");
-const history = [];
-
-function add(parent, tag, className, text = "") {
-  const el = document.createElement(tag);
-  if (className) el.className = className;
-  el.textContent = text; // never HTML: answers and documents are untrusted text
-  parent.append(el);
-  return el;
-}
-
-async function* readLines(body) {
-  let buffer = "";
-  for await (const part of body.pipeThrough(new TextDecoderStream())) {
-    buffer += part;
-    const lines = buffer.split("\n");
-    buffer = lines.pop();
-    for (const line of lines) if (line) yield JSON.parse(line);
-  }
-}
-
-form.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const question = input.value.trim();
-  if (!question || send.disabled) return;
-  input.value = "";
-  send.disabled = true;
-  add(log, "div", "turn user", question);
-  const turn = add(log, "div", "turn");
-  const text = add(turn, "div", "text");
-  const status = add(turn, "div", "hint", "Searching your documents…");
-  turn.scrollIntoView({ block: "end" });
-
-  let sources = [];
-  let answer = "";
-  let failed = false;
-  let lastCited = null;
-  const shown = new Map();
-
-  function cite(index) {
-    if (!sources[index]) return;
-    if (!shown.has(index)) {
-      const box = add(turn, "details");
-      add(box, "summary", "", `[${shown.size + 1}] ${sources[index].title}`);
-      add(box, "p", "", sources[index].text);
-      shown.set(index, { number: shown.size + 1, box });
-    }
-    if (lastCited === index) return;
-    lastCited = index;
-    const { number, box } = shown.get(index);
-    const button = add(text, "button", "cite", number);
-    button.type = "button";
-    button.setAttribute("aria-label", `Show source ${number}`);
-    button.onclick = () => { box.open = true; box.scrollIntoView({ block: "nearest" }); };
-  }
-
-  try {
-    const response = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, history }),
-    });
-    if (!response.ok) throw new Error((await response.json()).error);
-    for await (const event of readLines(response.body)) {
-      if (event.type === "sources") { sources = event.sources; status.textContent = "Writing an answer…"; }
-      if (event.type === "text") {
-        status.remove();
-        text.append(event.text);
-        answer += event.text;
-        if (event.text.trim()) lastCited = null;
-      }
-      if (event.type === "citation") cite(event.source);
-      if (event.type === "notice") add(turn, "div", "problem", event.text);
-      if (event.type === "error") { failed = true; add(turn, "div", "problem", event.text); }
-      if (log.scrollHeight - log.scrollTop - log.clientHeight < 200) log.scrollTop = log.scrollHeight;
-    }
-  } catch (error) {
-    failed = true;
-    add(turn, "div", "problem", error.message || "The connection was lost.");
-  }
-  status.remove();
-  if (!failed && answer.trim()) history.push({ role: "user", text: question }, { role: "assistant", text: answer });
-  send.disabled = false;
-  input.focus();
-});
-</script>
 </body>
 </html>

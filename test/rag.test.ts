@@ -3,10 +3,11 @@ import assert from "node:assert/strict";
 import { createServer, type RequestListener, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { test } from "node:test";
-import { buildPrompt, createCitationParser, searchQuery } from "../src/answer.ts";
+import { addOfficialTerms, buildPrompt, createCitationParser, searchQuery } from "../src/answer.ts";
 import { createApp } from "../src/app.ts";
 import { chunkSections, chunkTitle } from "../src/chunk.ts";
 import { loadDocuments, removeContentsLines } from "../src/documents.ts";
+import { detectLanguage } from "../src/language.ts";
 import type { Embedder } from "../src/embed.ts";
 import { buildIndex, search } from "../src/search-index.ts";
 
@@ -58,8 +59,8 @@ test("a follow-up question is searched together with the previous one", () => {
 });
 
 test("the kitchen is also searched for under its official name", () => {
-  assert.match(searchQuery([], "Må man flugte i køkkenet?"), /non-volley zone/);
-  assert.equal(searchQuery([], "Hvor høj er nettet?"), "Hvor høj er nettet?");
+  assert.match(addOfficialTerms("Må man flugte i køkkenet?"), /non-volley zone/);
+  assert.equal(addOfficialTerms("Hvor høj er nettet?"), "Hvor høj er nettet?");
 });
 
 test("citation markers are recognised however the stream is cut up", () => {
@@ -158,6 +159,48 @@ test("when one model is busy the next one answers, and if all are busy it says s
     const last = (await lines(await ask(url, { question: "Hej" }))).at(-1);
     assert.equal(last.type, "error");
     assert.match(last.text, /busy|limit/);
+  });
+});
+
+test("Danish and English are told apart, and unclear text is left alone", () => {
+  for (const q of ["Hvor høj er nettet?", "Hvornår skifter man side?", "Må man flugte bolden i køkkenet?"]) assert.equal(detectLanguage(q), "Danish", q);
+  for (const q of ["How high is the net?", "Can I volley from the kitchen?", "When do teams switch sides?"]) assert.equal(detectLanguage(q), "English", q);
+  assert.equal(detectLanguage("Pickleball?"), undefined);
+});
+
+test("an English question is translated for the search and answered in English", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  const requests: any[] = [];
+  let translationWorks = true;
+  const gemini: RequestListener = async (req, res) => {
+    const body = JSON.parse(Buffer.concat(await req.toArray()).toString());
+    requests.push(body);
+    const interaction = { id: "i", object: "interaction", model: body.model, status: "completed" };
+    if (!body.stream) {
+      if (!translationWorks) return void res.writeHead(503, { "content-type": "application/json" }).end("{}");
+      const steps = [{ type: "model_output", content: [{ type: "text", text: "Hvor højt er nettet ved sidelinjerne?" }] }];
+      return void res.setHeader("content-type", "application/json").end(JSON.stringify({ ...interaction, steps }));
+    }
+    res.setHeader("content-type", "text/event-stream");
+    for (const event of [
+      { event_type: "step.delta", index: 0, delta: { type: "text", text: "91.4 cm [1]." } },
+      { event_type: "interaction.completed", interaction },
+    ]) res.write(`event: ${event.event_type}\ndata: ${JSON.stringify(event)}\n\n`);
+    res.end();
+  };
+  await withApp(gemini, async (url) => {
+    const [sources] = await lines(await ask(url, { question: "How high is the net?" }));
+    assert.match(sources.sources[0].text, /91,4 cm/);
+    assert.deepEqual(requests.map((r) => r.model), ["second-model", "first-model"]);
+    assert.match(requests[1].input, /Question: How high is the net\?[\s\S]*Reply in English/);
+
+    translationWorks = false;
+    assert.equal((await lines(await ask(url, { question: "How high is the net?" }))).at(-1).type, "text");
+
+    requests.length = 0;
+    await lines(await ask(url, { question: "Hvor høj er nettet?" }));
+    assert.equal(requests.length, 1, "Danish questions need no translation");
+    assert.match(requests[0].input, /Reply in Danish/);
   });
 });
 
