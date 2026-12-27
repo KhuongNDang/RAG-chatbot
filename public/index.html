@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="da">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pickleball chatbot</title>
+<title>Pickleball-chatbot</title>
 <link rel="stylesheet" href="style.css">
 <script type="module" src="chat.js"></script>
 </head>
@@ -14,17 +14,17 @@
 </picture>
 <header>
   <h1>Pickleball</h1>
-  <p>Know the rules. Just ask.</p>
+  <p>Kend reglerne. Bare spørg.</p>
 </header>
 <main id="log"></main>
 <div id="examples" class="examples">
-  <button type="button" lang="da">Hvor høj er nettet?</button>
-  <button type="button" lang="da">Må man flugte bolden i køkkenet?</button>
-  <button type="button">How long do I have to serve?</button>
+  <button type="button">Hvor høj er nettet?</button>
+  <button type="button">Må man flugte bolden i køkkenet?</button>
+  <button type="button" lang="en">How long do I have to serve?</button>
 </div>
 <form id="form">
-  <input id="question" aria-label="Dit spørgsmål" placeholder="Spørg på dansk eller engelsk" lang="da" maxlength="4000" autocomplete="off" required autofocus>
-  <button id="send" aria-label="Send">
+  <input id="question" aria-label="Dit spørgsmål" placeholder="Spørg på dansk eller engelsk" maxlength="4000" autocomplete="off" required autofocus>
+  <button id="send" aria-label="Send spørgsmål">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>
   </button>
 </form>

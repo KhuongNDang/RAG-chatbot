@@ -158,7 +158,7 @@ test("when one model is busy the next one answers, and if all are busy it says s
     working = "none";
     const last = (await lines(await ask(url, { question: "Hej" }))).at(-1);
     assert.equal(last.type, "error");
-    assert.match(last.text, /busy|limit/);
+    assert.match(last.text, /travlt|grænse/);
   });
 });
 

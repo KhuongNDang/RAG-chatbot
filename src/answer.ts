@@ -149,6 +149,6 @@ async function* streamFromModel(
     clearTimeout(timer);
   }
   yield* parse("", true);
-  if (status === "incomplete") yield { type: "notice", text: "The answer was cut off before it was finished." };
-  else if (status !== "completed") yield { type: "notice", text: "Gemini did not finish this answer." };
+  if (status === "incomplete") yield { type: "notice", text: "Svaret blev afbrudt, før det var færdigt." };
+  else if (status !== "completed") yield { type: "notice", text: "Gemini skrev ikke svaret færdigt." };
 }

@@ -40,7 +40,7 @@ form.addEventListener("submit", async (e) => {
   add(log, "div", "turn user", question);
   const turn = add(log, "div", "turn");
   const text = add(turn, "div", "text");
-  const status = add(turn, "div", "status", "Searching your documents…");
+  const status = add(turn, "div", "status", "Søger i dine dokumenter…");
   turn.scrollIntoView({ block: "end" });
 
   let sources = [];
@@ -65,7 +65,7 @@ form.addEventListener("submit", async (e) => {
     const { number, box } = shown.get(index);
     const button = add(text, "button", "chip cite", number);
     button.type = "button";
-    button.setAttribute("aria-label", `Show source ${number}`);
+    button.setAttribute("aria-label", `Vis kilde ${number}`);
     button.onclick = () => { box.open = true; box.scrollIntoView({ block: "nearest" }); };
   }
 
@@ -77,7 +77,7 @@ form.addEventListener("submit", async (e) => {
     });
     if (!response.ok) throw new Error((await response.json()).error);
     for await (const event of readLines(response.body)) {
-      if (event.type === "sources") { sources = event.sources; status.textContent = "Writing an answer…"; }
+      if (event.type === "sources") { sources = event.sources; status.textContent = "Skriver et svar…"; }
       if (event.type === "text") {
         status.remove();
         text.append(event.text);
@@ -91,7 +91,7 @@ form.addEventListener("submit", async (e) => {
     }
   } catch (error) {
     failed = true;
-    add(turn, "div", "problem", error.message || "The connection was lost.");
+    add(turn, "div", "problem", error instanceof TypeError ? "Der er ingen forbindelse til chatbotten. Tjek, at den stadig kører." : error.message);
   }
   status.remove();
   if (!failed && answer.trim()) history.push({ role: "user", text: question }, { role: "assistant", text: answer });

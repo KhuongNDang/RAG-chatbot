@@ -67,5 +67,5 @@ export function chunkSections(sections: Section[]): Chunk[] {
 }
 
 export function chunkTitle(chunk: Chunk): string {
-  return [chunk.source, chunk.heading, chunk.page && `PDF page ${chunk.page}`].filter(Boolean).join(" · ");
+  return [chunk.source, chunk.heading, chunk.page && `PDF-side ${chunk.page}`].filter(Boolean).join(" · ");
 }
