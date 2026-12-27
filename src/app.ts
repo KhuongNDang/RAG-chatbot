@@ -33,12 +33,12 @@ function describeError(error: unknown): string {
   const { status, message = "" } = (error ?? {}) as { status?: number; message?: string };
   // Google answers an unknown key with 400, and a brand-new key with 401 for up to a minute.
   if (status === 401 || status === 403 || (status === 400 && /api.?key/i.test(message))) {
-    return "Gemini rejected the API key. Check GEMINI_API_KEY in .env. A new key can take a minute to start working.";
+    return "Gemini afviste API-nøglen. Tjek GEMINI_API_KEY i .env. En ny nøgle kan være et minut om at virke.";
   }
-  if (error instanceof BusyError || status === 503) return "Google's free Gemini models are too busy right now. Try again in a minute.";
-  if (status === 429) return "The free Gemini limit is used up for now. Wait a minute, or until tomorrow if it keeps happening.";
-  if (status) return `Gemini returned an error (${status}). See the terminal for details.`;
-  return "Something went wrong. Check your internet connection, and see the terminal for details.";
+  if (error instanceof BusyError || status === 503) return "Googles gratis Gemini-modeller har for travlt lige nu. Prøv igen om et minut.";
+  if (status === 429) return "Den gratis Gemini-grænse er brugt op for nu. Vent et minut, eller til i morgen, hvis det bliver ved.";
+  if (status) return `Gemini gav en fejl (${status}). Se detaljerne i terminalen.`;
+  return "Noget gik galt. Tjek din internetforbindelse, og se detaljerne i terminalen.";
 }
 
 export function createApp({ client, models, index, embed, topK }: AppOptions) {
@@ -51,7 +51,7 @@ export function createApp({ client, models, index, embed, topK }: AppOptions) {
   app.post("/api/chat", async (req, res) => {
     const input = parseBody(req.body);
     if (!input) {
-      res.status(400).json({ error: "Invalid question." });
+      res.status(400).json({ error: "Spørgsmålet er ugyldigt." });
       return;
     }
     const abort = new AbortController();
