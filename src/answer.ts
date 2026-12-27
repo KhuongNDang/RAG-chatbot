@@ -32,6 +32,12 @@ export function addOfficialTerms(query: string): string {
   return /køkken|kitchen/i.test(query) ? `${query} (non-volley zone)` : query;
 }
 
+function replyRule(language?: Language): string {
+  return language
+    ? `Reply in ${language}. Write the whole answer in ${language}, translating anything you use from passages in another language.`
+    : "Reply in the language of the question, even when the passages are in another language.";
+}
+
 export function buildPrompt(history: Turn[], question: string, hits: SearchHit[], language?: Language): string {
   const passages = hits
     .map(({ chunk }, i) => `[${i + 1}] ${chunkTitle(chunk)}\n${chunk.text}`)
@@ -42,7 +48,7 @@ export function buildPrompt(history: Turn[], question: string, hits: SearchHit[]
     conversation && `Conversation so far:\n\n${conversation}`,
     `Question: ${question}`,
     // Repeated last because small models otherwise drift into the language of the passages.
-    `Reply in ${language ?? "the language of the question above"}. Cite only passage numbers from 1 to ${hits.length}, never the rulebook's own rule numbers.`,
+    `${replyRule(language)} Cite only passage numbers from 1 to ${hits.length}, never the rulebook's own rule numbers.`,
   ]
     .filter(Boolean)
     .join("\n\n---\n\n");
